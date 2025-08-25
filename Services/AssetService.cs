@@ -80,7 +80,8 @@ namespace FinyanceApp.Services
       return ServiceResult<Asset>.Ok(inserted);
     }
 
-    public async Task<ServiceResult<Asset>> UpdateAmountAsync(AssetType type, long userId, int accountId, string symbol, decimal amount)
+    // update amount (+/-)
+    public async Task<ServiceResult<Asset>> UpdateAmountAsync(AssetType type, long userId, int accountId, string symbol, decimal amount, decimal cost)
     {
       // check if asset exists
       var asset = (await GetAccountAssetAsync(type, userId, accountId, symbol)).Data;
@@ -95,13 +96,45 @@ namespace FinyanceApp.Services
         asset = createResult.Data;
       }
 
-      // new amount after update must be >= 0
+      // new amount and cost after update must be >= 0
       var newAmount = asset.Amount + amount;
       if (newAmount < 0)
         return ServiceResult<Asset>.Fail("Cannot set amount to less than 0.");
 
+      var newCost = asset.Cost + cost;
+      if (newCost < 0)
+        return ServiceResult<Asset>.Fail("Cannot set cost to less than 0.");
+
       // update amount
-      asset.Amount = newAmount;
+      return await SetAssetAmountAsync(asset, newAmount, newCost);
+    }
+
+    // set flat amount
+    public async Task<ServiceResult<Asset>> SetAmountAsync(AssetType type, long userId, int accountId, string symbol, decimal amount, decimal cost)
+    {
+      // check if asset exists
+      var asset = (await GetAccountAssetAsync(type, userId, accountId, symbol)).Data;
+
+      // asset is new, create asset
+      if (asset == null)
+      {
+        var createResult = await CreateAssetAsync(type, userId, accountId, symbol);
+        if (!createResult.Success)
+          return ServiceResult<Asset>.Fail("Failed to create a new asset.");
+
+        asset = createResult.Data;
+      }
+
+      // update amount
+      return await SetAssetAmountAsync(asset, amount, cost);
+    }
+
+    // helper
+    private async Task<ServiceResult<Asset>> SetAssetAmountAsync(Asset asset, decimal amount, decimal cost)
+    {
+      asset.Amount = amount;
+      asset.Cost = cost;
+
       var assetUpdate = await _postgres.UpdateSingleAsync(asset);
 
       return assetUpdate == null

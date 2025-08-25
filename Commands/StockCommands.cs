@@ -19,12 +19,26 @@ namespace FinyanceApp.Commands
     [SlashCommand("update", "Update stock amount.")]
     public async Task UpdateStockAmountAsync(
       [Autocomplete(typeof(AccountAutocompleteHandler))] int accountId,
-      [Autocomplete(typeof(StockAmountAutocompleteHandler))] string symbol,
-      decimal amount
+      [Autocomplete(typeof(StockSymbolAutocompleteHandler))] string symbol,
+      decimal amount, decimal cost
     )
     {
       var userId = (long)Context.User.Id;
-      var result = await _assetService.UpdateAmountAsync(AssetType.Stock, userId, accountId, symbol, amount);
+      var result = await _assetService.UpdateAmountAsync(AssetType.Stock, userId, accountId, symbol, amount, cost);
+
+      var message = result.Success ? $"Amount updated. New amount: {result.Data.Amount}." : result.Message;
+      await RespondAsync(message);
+    }
+
+    [SlashCommand("set", "Set stock amount.")]
+    public async Task SetStockAmountAsync(
+      [Autocomplete(typeof(AccountAutocompleteHandler))] int accountId,
+      [Autocomplete(typeof(StockSymbolAutocompleteHandler))] string symbol,
+      decimal amount, decimal cost
+    )
+    {
+      var userId = (long)Context.User.Id;
+      var result = await _assetService.SetAmountAsync(AssetType.Stock, userId, accountId, symbol, amount, cost);
 
       var message = result.Success ? $"Amount updated. New amount: {result.Data.Amount}." : result.Message;
       await RespondAsync(message);

@@ -5,11 +5,11 @@ using FinyanceApp.Services;
 
 namespace FinyanceApp.Commands.Autocomplete
 {
-  public class StockAmountAutocompleteHandler : AutocompleteHandler
+  public class CryptoSymbolAutocompleteHandler : AutocompleteHandler
   {
     private readonly AssetService _assetService;
 
-    public StockAmountAutocompleteHandler(AssetService assetService)
+    public CryptoSymbolAutocompleteHandler(AssetService assetService)
     {
       _assetService = assetService;
     }
@@ -40,7 +40,7 @@ namespace FinyanceApp.Commands.Autocomplete
 
       // get current symbols
       var userId = (long)context.User.Id;
-      var result = await _assetService.GetAllSymbolsAsync(AssetType.Stock, userId, accountId.Value);
+      var result = await _assetService.GetAllSymbolsAsync(AssetType.Crypto, userId, accountId.Value);
       var existingSymbols = result.Data ?? new List<string>();
 
       var matches = existingSymbols
@@ -52,7 +52,7 @@ namespace FinyanceApp.Commands.Autocomplete
       if (!string.IsNullOrWhiteSpace(userInput) &&
           !matches.Any(m => m.Name.Equals(userInput, StringComparison.OrdinalIgnoreCase)))
       {
-        matches.Insert(0, new AutocompleteResult($"New stock: \"{userInput}\"", userInput));
+        matches.Insert(0, new AutocompleteResult($"New crypto: \"{userInput}\"", userInput));
       }
 
       return AutocompletionResult.FromSuccess(matches);
